@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>DeltaEditorShell</RootNamespace>
+    <AssemblyName>DeltaEditorShell</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../DeltaXAML/src/DeltaXAML.Abstractions/DeltaXAML.Abstractions.csproj" />
+    <ProjectReference Include="../../../DeltaXAML/src/DeltaXAML.Core/DeltaXAML.Core.csproj" />
+  </ItemGroup>
+</Project>

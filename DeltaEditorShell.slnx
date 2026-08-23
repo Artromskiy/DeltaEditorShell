@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/DeltaEditorShell/DeltaEditorShell.csproj" />
+  <Project Path="tests/DeltaEditorShell.Tests/DeltaEditorShell.Tests.csproj" />
+</Solution>
