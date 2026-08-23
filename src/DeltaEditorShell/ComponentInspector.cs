@@ -221,7 +221,7 @@ public sealed class InspectorRow : Border
     }
 
     public UiSchemaValue SchemaValue { get; private set; }
-    public IUiElement ActiveEditor => string.Equals(SchemaValue.Schema.EditorKind, "Numeric", StringComparison.OrdinalIgnoreCase) ? _numeric : _editor;
+    public IUiElement ActiveEditor => SchemaValue.Schema.EditorKind == UiEditorKind.Numeric ? _numeric : _editor;
 
     public void Apply(UiSchemaValue value)
     {
@@ -229,7 +229,12 @@ public sealed class InspectorRow : Border
         SchemaValue = value;
         var valueText = Convert.ToString(value.Value, CultureInfo.InvariantCulture) ?? string.Empty;
         AutomationName = value.Schema.Label;
-        AutomationRole = value.Schema.EditorKind;
+        AutomationRole = value.Schema.EditorKind switch
+        {
+            UiEditorKind.Numeric => UiAutomationRole.NumericEditor,
+            UiEditorKind.Text => UiAutomationRole.TextBox,
+            _ => UiAutomationRole.Unknown,
+        };
         if (!string.Equals(previous.Schema.Label, value.Schema.Label, StringComparison.Ordinal))
         {
             _label.Text = value.Schema.Label;
@@ -237,7 +242,7 @@ public sealed class InspectorRow : Border
 
         _value.Visibility = UiVisibility.Collapsed;
         _diagnostic.Text = string.Empty;
-        var numeric = string.Equals(value.Schema.EditorKind, "Numeric", StringComparison.OrdinalIgnoreCase);
+        var numeric = value.Schema.EditorKind == UiEditorKind.Numeric;
         if (numeric)
         {
             if (!string.Equals(Convert.ToString(previous.Value, CultureInfo.InvariantCulture), valueText, StringComparison.Ordinal))

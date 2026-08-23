@@ -31,9 +31,9 @@ sealed class PropertySource : IUiPropertySource
 
     public PropertySource()
     {
-        Add("Transform", "Name", "Name", "Core", "Text");
-        Add("Transform", "PositionX", "Position X", 1f, "Numeric");
-        Add("Transform", "Speed", "Speed", 2f, "Numeric");
+        Add("Transform", "Name", "Name", "Core", UiEditorKind.Text);
+        Add("Transform", "PositionX", "Position X", 1f, UiEditorKind.Numeric);
+        Add("Transform", "Speed", "Speed", 2f, UiEditorKind.Numeric);
     }
 
     public int Count => _values.Count;
@@ -50,7 +50,7 @@ sealed class PropertySource : IUiPropertySource
         }
 
         var current = _values[index];
-        if (current.Schema.EditorKind.Equals("Numeric", StringComparison.OrdinalIgnoreCase) &&
+        if (current.Schema.EditorKind == UiEditorKind.Numeric &&
             !float.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out _))
         {
             diagnostic = "Value is not a valid number.";
@@ -62,7 +62,7 @@ sealed class PropertySource : IUiPropertySource
         return true;
     }
 
-    public void Add(string component, string field, string label, object? value, string editorKind)
+    public void Add(string component, string field, string label, object? value, UiEditorKind editorKind)
     {
         var valueType = value?.GetType().FullName ?? "System.String";
         var schema = new UiPropertySchema(component, field, label, valueType, editorKind);

@@ -32,13 +32,13 @@ public static class DeltaEditorShellTheme
             {
                 element.Background = Color(resources, "Color.Window", default);
                 element.AutomationName = "Component Inspector";
-                element.AutomationRole = "window";
+                element.AutomationRole = UiAutomationRole.Window;
             }),
             new UiStyle("ShellRoot", "EditorShell", element =>
             {
                 element.Background = Color(resources, "Color.Window", default);
                 element.AutomationName = "Editor Shell";
-                element.AutomationRole = "window";
+                element.AutomationRole = UiAutomationRole.Window;
             }),
             new UiStyle("Title", "TextBlock", element =>
             {
@@ -79,7 +79,7 @@ public static class DeltaEditorShellTheme
             new UiStyle("Button", "Button", element =>
             {
                 element.Background = Color(resources, "Color.Accent", default);
-                element.AutomationRole = "button";
+                element.AutomationRole = UiAutomationRole.Button;
             }),
         };
 

@@ -18,7 +18,7 @@ public sealed class EditorShell : ContentControl
     {
         StyleKey = "ShellRoot";
         AutomationName = "Editor Shell";
-        AutomationRole = "window";
+        AutomationRole = UiAutomationRole.Window;
         _toolbar.StyleKey = "Toolbar";
         _hierarchy.StyleKey = "Sidebar";
         _viewport.StyleKey = "Inspector";
