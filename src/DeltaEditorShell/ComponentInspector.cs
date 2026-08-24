@@ -278,7 +278,7 @@ public sealed class InspectorRow : Border
             return;
         }
 
-        TrySet(value, _numeric);
+        TrySet(ToNumericValue(value), _numeric);
     }
 
     private void TrySet(object value, TextBox editor)
@@ -303,6 +303,22 @@ public sealed class InspectorRow : Border
         editor.SetText(previous ?? (Convert.ToString(SchemaValue.Value, CultureInfo.InvariantCulture) ?? string.Empty), false);
         _updating = false;
     }
+
+    private object ToNumericValue(double value)
+        => SchemaValue.Value switch
+        {
+            float => (float)value,
+            decimal => (decimal)value,
+            int => (int)value,
+            uint => (uint)value,
+            long => (long)value,
+            ulong => (ulong)value,
+            short => (short)value,
+            ushort => (ushort)value,
+            byte => (byte)value,
+            sbyte => (sbyte)value,
+            _ => value,
+        };
 
     private static double ParseNumeric(string text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0;
 }

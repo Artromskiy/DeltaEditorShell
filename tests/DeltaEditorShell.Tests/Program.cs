@@ -219,7 +219,7 @@ internal static class Program
         }
 
         numericRow.NumericEditor.SetText("4.5");
-        Assert.Equal(4.5d, second.GetValue(1).Value, "valid numeric edit reaches neutral source");
+        Assert.Equal(4.5f, second.GetValue(1).Value, "valid numeric edit reaches neutral source");
         numericRow.NumericEditor.SetText("invalid");
         Assert.Equal("Value is not a valid number.", shell.Inspector.DiagnosticText, "rejected edit is visible");
         Assert.Equal("Value is not a valid number.", numericRow.DiagnosticText, "row diagnostic is visible");
