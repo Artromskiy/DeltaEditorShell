@@ -7,6 +7,9 @@ registry that binds editor element names to their factories.
 Ownership: this repository is the responsibility of Энджи. DeltaEditorShell
 is a consumer of DeltaXAML and contains no ECS, DeltaEngine, SDL, Vulkan,
 reflection, or renderer implementation dependency.
+`Delta.Editor.UiHost` adapts its draw output to Engine/Render and
+`Delta.Editor.App` is the only composition root; neither should implement a
+second shell or inspector.
 
 ```text
 editor schema/value adapter -> IUiPropertySource
