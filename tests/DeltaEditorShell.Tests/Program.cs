@@ -71,6 +71,17 @@ sealed class PropertySource : IUiPropertySource
 
     public void NotifyReset() => Changed?.Invoke(this, new UiPropertySourceChangeEventArgs(new(UiPropertySourceChangeKind.Reset, 0, _values.Count)));
 
+    public void Replace(params (string Component, string Field, string Label, object? Value, UiEditorKind Kind)[] values)
+    {
+        _values.Clear();
+        foreach (var value in values)
+        {
+            Add(value.Component, value.Field, value.Label, value.Value, value.Kind);
+        }
+
+        NotifyReset();
+    }
+
     public void RemoveAt(int index)
     {
         _values.RemoveAt(index);
@@ -170,17 +181,46 @@ internal static class Program
         first.RemoveAt(0);
         Assert.Equal(3, shell.Inspector.Rows.Children.Count, "old source is detached");
 
+        second.Replace(
+            ("Other", "A", "A", "a", UiEditorKind.Text),
+            ("Other", "B", "B", "b", UiEditorKind.Text));
+        Assert.Equal(2, shell.Inspector.Rows.Children.Count, "source replacement removes stale rows");
+
         if (shell.Inspector.Rows.Children[0] is not InspectorRow textRow ||
-            shell.Inspector.Rows.Children[1] is not InspectorRow numericRow)
+            shell.Inspector.Rows.Children[1] is not InspectorRow secondRow)
         {
             throw new InvalidOperationException("Shell did not create inspector rows.");
         }
 
         textRow.TextEditor.SetText("Edited");
         Assert.Equal("Edited", second.GetValue(0).Value, "text edit reaches neutral source");
+        second.RemoveAt(0);
+        Assert.Equal("B", ((InspectorRow)shell.Inspector.Rows.Children[0]).SchemaValue.Schema.Label, "remove first restores source order");
+        second.Replace(
+            ("Other", "A", "A", "a", UiEditorKind.Text),
+            ("Other", "B", "B", "b", UiEditorKind.Text),
+            ("Other", "C", "C", "c", UiEditorKind.Text),
+            ("Other", "D", "D", "d", UiEditorKind.Text));
+        var preserved = shell.Inspector.Rows.Children[1];
+        second.RemoveAt(2);
+        Assert.Equal(3, shell.Inspector.Rows.Children.Count, "remove middle updates count");
+        Assert.True(ReferenceEquals(preserved, shell.Inspector.Rows.Children[1]), "surviving row identity is preserved");
+
+        second.Replace(
+            ("Other", "Name", "Name", "a", UiEditorKind.Text),
+            ("Other", "Speed", "Speed", 1f, UiEditorKind.Numeric));
+        if (shell.Inspector.Rows.Children[1] is not InspectorRow numericRow)
+        {
+            throw new InvalidOperationException("Numeric row was not created.");
+        }
+
+        numericRow.NumericEditor.SetText("4.5");
+        Assert.Equal(4.5d, second.GetValue(1).Value, "valid numeric edit reaches neutral source");
         numericRow.NumericEditor.SetText("invalid");
         Assert.Equal("Value is not a valid number.", shell.Inspector.DiagnosticText, "rejected edit is visible");
-        Assert.Equal("1", numericRow.NumericEditor.Text, "rejected edit reverts the editor");
+        Assert.Equal("4.5", numericRow.NumericEditor.Text, "rejected edit reverts the editor");
+        numericRow.NumericEditor.SetText("6.5");
+        Assert.Equal("Ready", shell.Inspector.DiagnosticText, "successful edit clears diagnostic");
     }
 
     private static int CountText(IUiElement root, string text)

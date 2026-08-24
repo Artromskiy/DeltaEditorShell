@@ -81,78 +81,78 @@ public sealed class ComponentInspector : ContentControl
             return;
         }
 
-        if (change.Kind == UiPropertySourceChangeKind.Remove && change.Count > 0)
-        {
-            ClearFocusedEditors();
-        }
-
         switch (change.Kind)
         {
             case UiPropertySourceChangeKind.Reset:
-                SyncAll();
-                break;
             case UiPropertySourceChangeKind.Add:
             case UiPropertySourceChangeKind.Remove:
+                ReconcileAll();
+                break;
             case UiPropertySourceChangeKind.Change:
-                SyncRange(change.Index, change.Count);
+                RefreshChanged(change.Index);
                 break;
         }
 
-        CleanupRemovedFocus(change);
         Invalidate(UiDirtyFlags.Tree | UiDirtyFlags.Measure | UiDirtyFlags.Visual);
     }
 
-    private void SyncAll()
+    private void ReconcileAll()
     {
         var source = RequireSource();
-        _activeKeys.Clear();
+        var nextKeys = new List<string>(source.Count);
+        var nextRows = new List<InspectorRow>(source.Count);
         for (var index = 0; index < source.Count; index++)
         {
-            ApplyValue(index);
+            var value = source.GetValue(index);
+            var key = $"{value.Schema.ComponentKey}:{value.Schema.FieldKey}";
+            if (!_rowByKey.TryGetValue(key, out var row))
+            {
+                row = new InspectorRow();
+            }
+
+            row.Bind(source, index, value, SetDiagnostic);
+            nextKeys.Add(key);
+            nextRows.Add(row);
         }
 
-        Trim(source.Count);
+        foreach (var row in _rowByKey.Values)
+        {
+            if (!nextRows.Contains(row) && row.ActiveEditor is UiElement editor && editor.IsFocused)
+            {
+                editor.SetFocused(false);
+            }
+        }
+
+        _rows.ClearChildren();
+        _rowByKey.Clear();
+        _activeKeys.Clear();
+        for (var index = 0; index < nextRows.Count; index++)
+        {
+            var row = nextRows[index];
+            _rowByKey[nextKeys[index]] = row;
+            _activeKeys.Add(nextKeys[index]);
+            _rows.Add(row);
+        }
     }
 
-    private void SyncRange(int index, int count)
+    private void RefreshChanged(int index)
     {
         var source = RequireSource();
-        index = Math.Max(0, index);
-        count = Math.Max(0, count);
-        for (var current = index; current < Math.Min(source.Count, index + count); current++)
+        if ((uint)index >= (uint)source.Count || (uint)index >= (uint)_activeKeys.Count)
         {
-            ApplyValue(current);
+            ReconcileAll();
+            return;
         }
 
-        if (index == 0 && _activeKeys.Count == 0 && source.Count > 0)
-        {
-            SyncAll();
-        }
-
-        Trim(source.Count);
-    }
-
-    private void ApplyValue(int index)
-    {
-        var source = RequireSource();
         var value = source.GetValue(index);
         var key = $"{value.Schema.ComponentKey}:{value.Schema.FieldKey}";
-        if (!_rowByKey.TryGetValue(key, out var row))
+        if (!string.Equals(_activeKeys[index], key, StringComparison.Ordinal) || !_rowByKey.TryGetValue(key, out var row))
         {
-            row = new InspectorRow();
-            _rowByKey[key] = row;
-            _rows.Add(row);
+            ReconcileAll();
+            return;
         }
 
         row.Bind(source, index, value, SetDiagnostic);
-        if (index >= _activeKeys.Count)
-        {
-            _activeKeys.Add(key);
-        }
-        else
-        {
-            _activeKeys[index] = key;
-        }
     }
 
     private IUiPropertySource RequireSource() => _source ?? throw new InvalidOperationException("A property source is required.");
@@ -162,45 +162,6 @@ public sealed class ComponentInspector : ContentControl
         _status.Text = string.IsNullOrEmpty(diagnostic) ? "Ready" : diagnostic;
     }
 
-    private void Trim(int count)
-    {
-        while (_activeKeys.Count > count)
-        {
-            var removed = _activeKeys[^1];
-            _activeKeys.RemoveAt(_activeKeys.Count - 1);
-            if (_rowByKey.Remove(removed, out var row))
-            {
-                _rows.Remove(row);
-            }
-        }
-    }
-
-    private void CleanupRemovedFocus(UiPropertySourceChange change)
-    {
-        if (change.Kind != UiPropertySourceChangeKind.Remove || change.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var row in _rowByKey.Values)
-        {
-            if (row.ActiveEditor is UiElement editor && editor.IsFocused)
-            {
-                editor.SetFocused(false);
-            }
-        }
-    }
-
-    private void ClearFocusedEditors()
-    {
-        foreach (var row in _rowByKey.Values)
-        {
-            if (row.ActiveEditor is UiElement editor && editor.IsFocused)
-            {
-                editor.SetFocused(false);
-            }
-        }
-    }
 }
 
 public sealed class InspectorRow : Border
