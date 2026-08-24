@@ -4,4 +4,7 @@
     <AnalysisMode>Recommended</AnalysisMode>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" />
+  </ItemGroup>
 </Project>
