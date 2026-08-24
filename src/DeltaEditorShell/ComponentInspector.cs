@@ -196,6 +196,7 @@ public sealed class InspectorRow : Border
 
     public TextBox TextEditor => _editor;
     public NumericEditor NumericEditor => _numeric;
+    public string DiagnosticText => _diagnostic.Text;
 
     public void Bind(IUiPropertySource source, int index, UiSchemaValue value, Action<string?> setDiagnostic)
     {
@@ -286,6 +287,7 @@ public sealed class InspectorRow : Border
         string? diagnostic = null;
         if (_source is not null && _source.TrySet(_index, value, out diagnostic))
         {
+            _diagnostic.Text = string.Empty;
             _setDiagnostic?.Invoke(null);
             return;
         }

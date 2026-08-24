@@ -28,6 +28,7 @@ sealed class PropertySource : IUiPropertySource
 {
     private readonly List<UiSchemaValue> _values = [];
     private uint _version;
+    public bool RaiseChanged { get; set; } = true;
 
     public PropertySource()
     {
@@ -58,7 +59,10 @@ sealed class PropertySource : IUiPropertySource
         }
 
         _values[index] = current with { Value = value, Source = UiValueSource.Handle, Version = ++_version };
-        Changed?.Invoke(this, new UiPropertySourceChangeEventArgs(new(UiPropertySourceChangeKind.Change, index)));
+        if (RaiseChanged)
+        {
+            Changed?.Invoke(this, new UiPropertySourceChangeEventArgs(new(UiPropertySourceChangeKind.Change, index)));
+        }
         return true;
     }
 
@@ -218,9 +222,12 @@ internal static class Program
         Assert.Equal(4.5d, second.GetValue(1).Value, "valid numeric edit reaches neutral source");
         numericRow.NumericEditor.SetText("invalid");
         Assert.Equal("Value is not a valid number.", shell.Inspector.DiagnosticText, "rejected edit is visible");
+        Assert.Equal("Value is not a valid number.", numericRow.DiagnosticText, "row diagnostic is visible");
         Assert.Equal("4.5", numericRow.NumericEditor.Text, "rejected edit reverts the editor");
+        second.RaiseChanged = false;
         numericRow.NumericEditor.SetText("6.5");
         Assert.Equal("Ready", shell.Inspector.DiagnosticText, "successful edit clears diagnostic");
+        Assert.Equal(string.Empty, numericRow.DiagnosticText, "successful edit clears row diagnostic without Changed");
     }
 
     private static int CountText(IUiElement root, string text)
