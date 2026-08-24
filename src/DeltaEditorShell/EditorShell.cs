@@ -11,8 +11,9 @@ public sealed class EditorShell : ContentControl
     private readonly Border _hierarchy = new();
     private readonly Border _viewport = new();
     private readonly Border _sideInspector = new();
-    private readonly ScrollViewer _scroll = new();
+    private readonly ComponentInspector _inspector = new();
     private readonly StackPanel _status = new() { Orientation = UiOrientation.Horizontal };
+    private IUiPropertySource? _propertySource;
 
     public EditorShell()
     {
@@ -21,9 +22,9 @@ public sealed class EditorShell : ContentControl
         AutomationRole = UiAutomationRole.Window;
         _toolbar.StyleKey = "Toolbar";
         _hierarchy.StyleKey = "Sidebar";
-        _viewport.StyleKey = "Inspector";
+        _viewport.StyleKey = "Viewport";
         _sideInspector.StyleKey = "Inspector";
-        _scroll.Content = new ComponentInspector { StyleKey = "ShellRoot" };
+        _inspector.StyleKey = "Inspector";
         var toolbarRow = new StackPanel { Orientation = UiOrientation.Horizontal };
         toolbarRow.Add(new TextBlock { Text = "Delta Editor", StyleKey = "Title" });
         toolbarRow.Add(new TextBlock { Text = "shell", StyleKey = "Muted" });
@@ -39,10 +40,7 @@ public sealed class EditorShell : ContentControl
         viewportContent.Add(new TextBlock { Text = "Viewport", StyleKey = "Title" });
         viewportContent.Add(new TextBlock { Text = "Renderer-neutral preview placeholder", StyleKey = "Muted" });
         _viewport.Add(viewportContent);
-        var inspectorChrome = new StackPanel { Orientation = UiOrientation.Vertical };
-        inspectorChrome.Add(new TextBlock { Text = "Inspector", StyleKey = "Title" });
-        inspectorChrome.Add(_scroll);
-        _sideInspector.Add(inspectorChrome);
+        _sideInspector.Add(_inspector);
         _body.SetColumns(GridLength.Fixed(220), GridLength.Star(), GridLength.Fixed(320));
         _body.SetRows(GridLength.Star());
         _body.Add(_hierarchy);
@@ -54,6 +52,23 @@ public sealed class EditorShell : ContentControl
         _root.Add(_body);
         _root.Add(_status);
         Content = _root;
+    }
+
+    public ComponentInspector Inspector => _inspector;
+
+    public IUiPropertySource? PropertySource
+    {
+        get => _propertySource;
+        set
+        {
+            if (ReferenceEquals(_propertySource, value))
+            {
+                return;
+            }
+
+            _propertySource = value;
+            _inspector.PropertySource = value;
+        }
     }
 
     private static Button CreateButton(string text)

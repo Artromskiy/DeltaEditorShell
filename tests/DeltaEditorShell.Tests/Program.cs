@@ -84,6 +84,7 @@ internal static class Program
     {
         LoadAndLayoutShell();
         PropertySourceRowsReuse();
+        ShellOwnsSingleInspectorAndForwardsEdits();
         DrawStorageStability();
     }
 
@@ -152,5 +153,44 @@ internal static class Program
 
         Assert.True(MemoryMarshal.TryGetArray(list.Commands, out ArraySegment<UiDrawCommand> second), "second command storage available");
         Assert.True(ReferenceEquals(first.Array, second.Array), "unchanged frame reuses draw storage");
+    }
+
+    private static void ShellOwnsSingleInspectorAndForwardsEdits()
+    {
+        var first = new PropertySource();
+        var second = new PropertySource();
+        var shell = new EditorShell { Width = 960, Height = 540, PropertySource = first };
+
+        Assert.Equal(1, CountText(shell, "Hierarchy"), "shell owns the only hierarchy header");
+        Assert.Equal(1, CountText(shell, "Viewport"), "shell owns the only viewport header");
+        Assert.Equal(1, CountText(shell, "Component Inspector"), "shell owns the only inspector header");
+        Assert.Equal(3, shell.Inspector.Rows.Children.Count, "shell forwards the initial source");
+
+        shell.PropertySource = second;
+        first.RemoveAt(0);
+        Assert.Equal(3, shell.Inspector.Rows.Children.Count, "old source is detached");
+
+        if (shell.Inspector.Rows.Children[0] is not InspectorRow textRow ||
+            shell.Inspector.Rows.Children[1] is not InspectorRow numericRow)
+        {
+            throw new InvalidOperationException("Shell did not create inspector rows.");
+        }
+
+        textRow.TextEditor.SetText("Edited");
+        Assert.Equal("Edited", second.GetValue(0).Value, "text edit reaches neutral source");
+        numericRow.NumericEditor.SetText("invalid");
+        Assert.Equal("Value is not a valid number.", shell.Inspector.DiagnosticText, "rejected edit is visible");
+        Assert.Equal("1", numericRow.NumericEditor.Text, "rejected edit reverts the editor");
+    }
+
+    private static int CountText(IUiElement root, string text)
+    {
+        var count = root is TextBlock block && block.Text == text ? 1 : 0;
+        foreach (var child in root.Children)
+        {
+            count += CountText(child, text);
+        }
+
+        return count;
     }
 }

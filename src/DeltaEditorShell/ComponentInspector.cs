@@ -9,13 +9,10 @@ namespace DeltaEditorShell;
 public sealed class ComponentInspector : ContentControl
 {
     private readonly StackPanel _root = new() { Orientation = UiOrientation.Vertical };
-    private readonly Border _toolbar = new();
-    private readonly Grid _body = new();
-    private readonly Border _hierarchy = new();
-    private readonly Border _viewport = new();
+    private readonly Border _header = new();
     private readonly ScrollViewer _scroll = new();
     private readonly StackPanel _rows = new() { Orientation = UiOrientation.Vertical };
-    private readonly Border _status = new();
+    private readonly TextBlock _status = new() { StyleKey = "Muted", AutomationName = "Diagnostics" };
     private readonly Dictionary<string, InspectorRow> _rowByKey = new(StringComparer.Ordinal);
     private readonly List<string> _activeKeys = new();
     private IUiPropertySource? _source;
@@ -23,36 +20,21 @@ public sealed class ComponentInspector : ContentControl
     public ComponentInspector()
     {
         StyleKey = "ShellRoot";
-        _toolbar.StyleKey = "Toolbar";
-        _hierarchy.StyleKey = "Sidebar";
-        _viewport.StyleKey = "Inspector";
-        _status.StyleKey = "Status";
+        _header.StyleKey = "InspectorHeader";
         var toolbarRow = new StackPanel { Orientation = UiOrientation.Horizontal };
         toolbarRow.Add(new TextBlock { Text = "Component Inspector", StyleKey = "Title", AutomationName = "Inspector Title" });
         toolbarRow.Add(new TextBlock { Text = "live retained UI", StyleKey = "Muted", AutomationName = "Inspector Subtitle" });
-        _toolbar.Add(toolbarRow);
-        var hierarchyContent = new StackPanel { Orientation = UiOrientation.Vertical };
-        hierarchyContent.Add(new TextBlock { Text = "Hierarchy", StyleKey = "Title" });
-        hierarchyContent.Add(new TextBlock { Text = "Placeholder tree", StyleKey = "Muted" });
-        _hierarchy.Add(hierarchyContent);
-        var viewportContent = new StackPanel { Orientation = UiOrientation.Vertical };
-        viewportContent.Add(new TextBlock { Text = "Viewport", StyleKey = "Title" });
-        viewportContent.Add(new TextBlock { Text = "Renderer-neutral scene placeholder", StyleKey = "Muted" });
-        _viewport.Add(viewportContent);
+        _header.Add(toolbarRow);
         _scroll.Content = _rows;
-        _body.SetColumns(GridLength.Fixed(220), GridLength.Star(), GridLength.Fixed(280));
-        _body.SetRows(GridLength.Star());
-        _body.Add(_hierarchy);
-        _body.Add(_viewport);
-        _body.Add(_scroll);
-        _status.Add(new TextBlock { Text = "Ready", StyleKey = "Muted", AutomationName = "Diagnostics" });
-        _root.Add(_toolbar);
-        _root.Add(_body);
+        _status.Text = "Ready";
+        _root.Add(_header);
+        _root.Add(_scroll);
         _root.Add(_status);
         Content = _root;
     }
 
     public IUiElement Rows => _rows;
+    public string DiagnosticText => _status.Text;
 
     public IUiPropertySource? PropertySource
     {
@@ -97,6 +79,11 @@ public sealed class ComponentInspector : ContentControl
             _rowByKey.Clear();
             _activeKeys.Clear();
             return;
+        }
+
+        if (change.Kind == UiPropertySourceChangeKind.Remove && change.Count > 0)
+        {
+            ClearFocusedEditors();
         }
 
         switch (change.Kind)
@@ -147,7 +134,8 @@ public sealed class ComponentInspector : ContentControl
 
     private void ApplyValue(int index)
     {
-        var value = RequireSource().GetValue(index);
+        var source = RequireSource();
+        var value = source.GetValue(index);
         var key = $"{value.Schema.ComponentKey}:{value.Schema.FieldKey}";
         if (!_rowByKey.TryGetValue(key, out var row))
         {
@@ -156,7 +144,7 @@ public sealed class ComponentInspector : ContentControl
             _rows.Add(row);
         }
 
-        row.Apply(value);
+        row.Bind(source, index, value, SetDiagnostic);
         if (index >= _activeKeys.Count)
         {
             _activeKeys.Add(key);
@@ -168,6 +156,11 @@ public sealed class ComponentInspector : ContentControl
     }
 
     private IUiPropertySource RequireSource() => _source ?? throw new InvalidOperationException("A property source is required.");
+
+    private void SetDiagnostic(string? diagnostic)
+    {
+        _status.Text = string.IsNullOrEmpty(diagnostic) ? "Ready" : diagnostic;
+    }
 
     private void Trim(int count)
     {
@@ -197,6 +190,17 @@ public sealed class ComponentInspector : ContentControl
             }
         }
     }
+
+    private void ClearFocusedEditors()
+    {
+        foreach (var row in _rowByKey.Values)
+        {
+            if (row.ActiveEditor is UiElement editor && editor.IsFocused)
+            {
+                editor.SetFocused(false);
+            }
+        }
+    }
 }
 
 public sealed class InspectorRow : Border
@@ -207,6 +211,10 @@ public sealed class InspectorRow : Border
     private readonly TextBlock _diagnostic = new() { StyleKey = "Muted" };
     private readonly TextBox _editor = new() { Focusable = true };
     private readonly NumericEditor _numeric = new() { Focusable = true };
+    private IUiPropertySource? _source;
+    private Action<string?>? _setDiagnostic;
+    private int _index = -1;
+    private bool _updating;
 
     public InspectorRow()
     {
@@ -218,13 +226,23 @@ public sealed class InspectorRow : Border
         _grid.Add(_editor);
         _grid.Add(_numeric);
         Add(_grid);
+        _editor.TextChanged += OnTextChanged;
+        _numeric.TextChanged += OnNumericChanged;
     }
 
     public UiSchemaValue SchemaValue { get; private set; }
     public IUiElement ActiveEditor => SchemaValue.Schema.EditorKind == UiEditorKind.Numeric ? _numeric : _editor;
 
-    public void Apply(UiSchemaValue value)
+    public TextBox TextEditor => _editor;
+    public NumericEditor NumericEditor => _numeric;
+
+    public void Bind(IUiPropertySource source, int index, UiSchemaValue value, Action<string?> setDiagnostic)
     {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(setDiagnostic);
+        _source = source;
+        _index = index;
+        _setDiagnostic = setDiagnostic;
         var previous = SchemaValue;
         SchemaValue = value;
         var valueText = Convert.ToString(value.Value, CultureInfo.InvariantCulture) ?? string.Empty;
@@ -243,26 +261,84 @@ public sealed class InspectorRow : Border
         _value.Visibility = UiVisibility.Collapsed;
         _diagnostic.Text = string.Empty;
         var numeric = value.Schema.EditorKind == UiEditorKind.Numeric;
-        if (numeric)
+        _editor.IsEnabled = !value.Schema.IsReadOnly;
+        _numeric.IsEnabled = !value.Schema.IsReadOnly;
+        _updating = true;
+        try
         {
-            if (!string.Equals(Convert.ToString(previous.Value, CultureInfo.InvariantCulture), valueText, StringComparison.Ordinal))
+            if (numeric)
             {
-                _numeric.Initialize(ParseNumeric(valueText));
-            }
+                if (!string.Equals(Convert.ToString(previous.Value, CultureInfo.InvariantCulture), valueText, StringComparison.Ordinal))
+                {
+                    _numeric.Initialize(ParseNumeric(valueText));
+                }
 
-            _numeric.Visibility = UiVisibility.Visible;
-            _editor.Visibility = UiVisibility.Collapsed;
+                _numeric.Visibility = UiVisibility.Visible;
+                _editor.Visibility = UiVisibility.Collapsed;
+            }
+            else
+            {
+                if (!string.Equals(Convert.ToString(previous.Value, CultureInfo.InvariantCulture), valueText, StringComparison.Ordinal))
+                {
+                    _editor.SetText(valueText, false);
+                }
+
+                _editor.Visibility = UiVisibility.Visible;
+                _numeric.Visibility = UiVisibility.Collapsed;
+            }
         }
-        else
+        finally
         {
-            if (!string.Equals(Convert.ToString(previous.Value, CultureInfo.InvariantCulture), valueText, StringComparison.Ordinal))
-            {
-                _editor.SetText(valueText, false);
-            }
-
-            _editor.Visibility = UiVisibility.Visible;
-            _numeric.Visibility = UiVisibility.Collapsed;
+            _updating = false;
         }
+    }
+
+    private void OnTextChanged(object? sender, TextChangedEventArgs args)
+    {
+        if (_updating || _source is null || _index < 0 || SchemaValue.Schema.EditorKind != UiEditorKind.Text)
+        {
+            return;
+        }
+
+        TrySet(args.Text, _editor);
+    }
+
+    private void OnNumericChanged(object? sender, TextChangedEventArgs args)
+    {
+        if (_updating || _source is null || _index < 0 || SchemaValue.Schema.EditorKind != UiEditorKind.Numeric)
+        {
+            return;
+        }
+
+        if (!double.TryParse(args.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+        {
+            Reject("Value is not a valid number.", _numeric);
+            return;
+        }
+
+        TrySet(value, _numeric);
+    }
+
+    private void TrySet(object value, TextBox editor)
+    {
+        var previous = Convert.ToString(SchemaValue.Value, CultureInfo.InvariantCulture) ?? string.Empty;
+        string? diagnostic = null;
+        if (_source is not null && _source.TrySet(_index, value, out diagnostic))
+        {
+            _setDiagnostic?.Invoke(null);
+            return;
+        }
+
+        Reject(diagnostic ?? "The value was rejected.", editor, previous);
+    }
+
+    private void Reject(string diagnostic, TextBox editor, string? previous = null)
+    {
+        _diagnostic.Text = diagnostic;
+        _setDiagnostic?.Invoke(diagnostic);
+        _updating = true;
+        editor.SetText(previous ?? (Convert.ToString(SchemaValue.Value, CultureInfo.InvariantCulture) ?? string.Empty), false);
+        _updating = false;
     }
 
     private static double ParseNumeric(string text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0;
