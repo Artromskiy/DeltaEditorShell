@@ -2,7 +2,7 @@
 
 - [x] Keep this repository limited to editor controls/views and its explicit
   XAML registry; the DeltaEditor-owned adapter supplies schema and values.
-- [x] Add this library to `Delta.Editor.App` and register the shell through
+- [x] Add this library to `DeltaEditor.App` and register the shell through
   the app composition root, not through a second UiHost shell.
 - [x] Connect validated edits, diagnostics, focus cleanup, and source replacement
   to the neutral `IUiPropertySource` boundary. Selection and script/component
