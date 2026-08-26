@@ -5,8 +5,8 @@
 - [x] Add this library to `DeltaEditor.App` and register the shell through
   the app composition root, not through a second UiHost shell.
 - [x] Connect validated edits, diagnostics, focus cleanup, and source replacement
-  to the neutral `IUiPropertySource` boundary. Selection and script/component
-  lifetime remain in DeltaEditor.
+  through the migration-only `IUiPropertySource` adapter. Selection and
+  script/component lifetime remain in DeltaEditor.
 - [x] Keep DeltaXAML independent of this editor-owned repository.
 
 Contract order is in
