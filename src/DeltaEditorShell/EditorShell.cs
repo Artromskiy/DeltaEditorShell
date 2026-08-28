@@ -1,80 +1,73 @@
-using DeltaXAML.Abstractions;
-using DeltaXAML.Core;
+using Delta.XAML;
 
 namespace DeltaEditorShell;
 
-public sealed class EditorShell : ContentControl
+/// <summary>Concrete V0.1 editor shell. ECS and inspector data are attached by a later slice.</summary>
+public sealed class EditorShell : UiContentControl
 {
-    private readonly StackPanel _root = new() { Orientation = UiOrientation.Vertical };
-    private readonly Border _toolbar = new();
-    private readonly Grid _body = new();
-    private readonly Border _hierarchy = new();
-    private readonly Border _viewport = new();
-    private readonly Border _sideInspector = new();
-    private readonly ComponentInspector _inspector = new();
-    private readonly StackPanel _status = new() { Orientation = UiOrientation.Horizontal };
-    private IUiPropertySource? _propertySource;
+    private readonly UiTextBlock _status;
+    private readonly ComponentInspector _inspector;
 
     public EditorShell()
     {
         StyleKey = "ShellRoot";
-        AutomationName = "Editor Shell";
-        AutomationRole = UiAutomationRole.Window;
-        _toolbar.StyleKey = "Toolbar";
-        _hierarchy.StyleKey = "Sidebar";
-        _viewport.StyleKey = "Viewport";
-        _sideInspector.StyleKey = "Inspector";
-        _inspector.StyleKey = "Inspector";
-        var toolbarRow = new StackPanel { Orientation = UiOrientation.Horizontal };
-        toolbarRow.Add(new TextBlock { Text = "Delta Editor", StyleKey = "Title" });
-        toolbarRow.Add(new TextBlock { Text = "shell", StyleKey = "Muted" });
-        toolbarRow.Add(CreateButton("Save"));
-        toolbarRow.Add(CreateButton("Run"));
-        _toolbar.Add(toolbarRow);
-        var hierarchyContent = new StackPanel { Orientation = UiOrientation.Vertical };
-        hierarchyContent.Add(new TextBlock { Text = "Hierarchy", StyleKey = "Title" });
-        hierarchyContent.Add(new TextBlock { Text = "Scene graph placeholder", StyleKey = "Muted" });
-        hierarchyContent.Add(CreateButton("Add Entity"));
-        _hierarchy.Add(hierarchyContent);
-        var viewportContent = new StackPanel { Orientation = UiOrientation.Vertical };
-        viewportContent.Add(new TextBlock { Text = "Viewport", StyleKey = "Title" });
-        viewportContent.Add(new TextBlock { Text = "Renderer-neutral preview placeholder", StyleKey = "Muted" });
-        _viewport.Add(viewportContent);
-        _sideInspector.Add(_inspector);
-        _body.SetColumns(GridLength.Fixed(220), GridLength.Star(), GridLength.Fixed(320));
-        _body.SetRows(GridLength.Star());
-        _body.Add(_hierarchy);
-        _body.Add(_viewport);
-        _body.Add(_sideInspector);
-        _status.Add(new TextBlock { Text = "Ready", StyleKey = "Muted" });
-        _status.Add(new TextBlock { Text = "No diagnostics", StyleKey = "Muted" });
-        _root.Add(_toolbar);
-        _root.Add(_body);
-        _root.Add(_status);
-        Content = _root;
+        Background = new UiColor(31, 41, 51);
+
+        var root = new UiStackPanel { Orientation = UiOrientation.Vertical };
+        root.Add(CreateToolbar());
+        root.Add(CreateBody(out _inspector));
+        _status = new UiTextBlock { Text = "Ready", FontKey = "default", FontSize = 12, Foreground = new UiColor(155, 166, 182) };
+        root.Add(_status);
+        SetContent(root);
     }
 
     public ComponentInspector Inspector => _inspector;
 
-    public IUiPropertySource? PropertySource
+    public string StatusText
     {
-        get => _propertySource;
-        set
-        {
-            if (ReferenceEquals(_propertySource, value))
-            {
-                return;
-            }
-
-            _propertySource = value;
-            _inspector.PropertySource = value;
-        }
+        get => _status.Text;
+        set => _status.Text = value;
     }
 
-    private static Button CreateButton(string text)
+    private static UiBorder CreateToolbar()
     {
-        var button = new Button { StyleKey = "Button", AutomationName = text };
-        button.Content = new TextBlock { Text = text, StyleKey = "Muted" };
+        var toolbar = new UiBorder { Background = new UiColor(38, 53, 74), Padding = new UiThickness(12, 8, 12, 8) };
+        var content = new UiStackPanel { Orientation = UiOrientation.Horizontal };
+        content.Add(Text("Delta Editor", 18, new UiColor(230, 236, 244)));
+        content.Add(Text("shell", 12, new UiColor(155, 166, 182)));
+        content.Add(CreateButton("Save"));
+        content.Add(CreateButton("Run"));
+        toolbar.SetChild(content);
+        return toolbar;
+    }
+
+    private static UiStackPanel CreateBody(out ComponentInspector inspector)
+    {
+        var body = new UiStackPanel { Orientation = UiOrientation.Horizontal, Fill = true };
+        body.Add(CreatePanel("Hierarchy", "Scene graph is outside V0.1.", new UiColor(52, 73, 94)));
+        body.Add(CreatePanel("Viewport", "RendererGraph preview", new UiColor(31, 41, 51)));
+        inspector = new ComponentInspector();
+        body.Add(inspector);
+        return body;
+    }
+
+    private static UiBorder CreatePanel(string title, string message, UiColor background)
+    {
+        var panel = new UiBorder { Background = background, Padding = new UiThickness(10, 10, 10, 10), Fill = true };
+        var content = new UiStackPanel { Orientation = UiOrientation.Vertical };
+        content.Add(Text(title, 16, new UiColor(230, 236, 244)));
+        content.Add(Text(message, 12, new UiColor(155, 166, 182)));
+        panel.SetChild(content);
+        return panel;
+    }
+
+    private static UiButton CreateButton(string text)
+    {
+        var button = new UiButton { Background = new UiColor(76, 111, 164), Padding = new UiThickness(8, 4, 8, 4) };
+        button.SetContent(Text(text, 12, new UiColor(230, 236, 244)));
         return button;
     }
+
+    private static UiTextBlock Text(string value, float size, UiColor color)
+        => new() { Text = value, FontKey = "default", FontSize = size, Foreground = color };
 }

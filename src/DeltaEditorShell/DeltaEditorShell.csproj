@@ -7,7 +7,6 @@
     <AssemblyName>DeltaEditorShell</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../DeltaXAML/src/DeltaXAML.Abstractions/DeltaXAML.Abstractions.csproj" />
-    <ProjectReference Include="../../../DeltaXAML/src/DeltaXAML.Core/DeltaXAML.Core.csproj" />
+    <ProjectReference Include="../../../DeltaXAML/src/DeltaXAML/DeltaXAML.csproj" />
   </ItemGroup>
 </Project>

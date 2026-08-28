@@ -1,24 +1,26 @@
-using DeltaXAML.Abstractions;
-using DeltaXAML.Core;
+using Delta.XAML;
 
 namespace DeltaEditorShell;
 
 public static class EditorShellLoader
 {
-    public static XamlTypeRegistry CreateRegistry()
+    public static XamlTypeCatalog CreateRegistry()
     {
-        var registry = new XamlTypeRegistry();
-        registry.Register("ComponentInspector", static () => new ComponentInspector());
-        registry.Register("EditorShell", static () => new EditorShell());
+        var registry = new XamlTypeCatalog();
+        registry.Register(new XamlQualifiedName(string.Empty, "EditorShell"), static () => new EditorShell());
+        registry.Register(new XamlQualifiedName(string.Empty, "ComponentInspector"), static () => new ComponentInspector());
         return registry;
     }
 
-    public static XamlFrameLoadResult LoadFrame(string source)
+    public static XamlLoadResult LoadFrame(string source)
     {
-        var result = XamlLoader.LoadFrame(source, CreateRegistry());
-        if (result.Frame is not null)
+        ArgumentNullException.ThrowIfNull(source);
+        var resources = new UiResourceCatalog();
+        var context = new XamlLoadContext(CreateRegistry(), resources);
+        var result = new XamlLoader().Load(source, in context);
+        if (result.Root is not null)
         {
-            DeltaEditorShellTheme.Default.Apply(result.Frame.Root);
+            DeltaEditorShellTheme.Apply(result.Root);
         }
 
         return result;

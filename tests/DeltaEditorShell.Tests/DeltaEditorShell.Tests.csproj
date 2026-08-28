@@ -8,6 +8,5 @@
   <ItemGroup>
     <ProjectReference Include="../../src/DeltaEditorShell/DeltaEditorShell.csproj" />
     <None Include="../../assets/EditorShell.xaml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../assets/ComponentInspector.xaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
