@@ -5,7 +5,7 @@ namespace DeltaEditorShell;
 /// <summary>Concrete V0.1 editor shell. ECS and inspector data are attached by a later slice.</summary>
 public sealed class EditorShell : UiContentControl
 {
-    private readonly UiTextBlock _status;
+    private readonly TextBlock _status;
     private readonly ComponentInspector _inspector;
 
     public EditorShell()
@@ -16,7 +16,7 @@ public sealed class EditorShell : UiContentControl
         var root = new UiStackPanel { Orientation = UiOrientation.Vertical };
         root.Add(CreateToolbar());
         root.Add(CreateBody(out _inspector));
-        _status = new UiTextBlock { Text = "Ready", FontKey = "default", FontSize = 12, Foreground = new UiColor(155, 166, 182) };
+        _status = new TextBlock { Text = "Ready", FontKey = "default", FontSize = 12, Foreground = new UiColor(155, 166, 182) };
         root.Add(_status);
         SetContent(root);
     }
@@ -68,6 +68,6 @@ public sealed class EditorShell : UiContentControl
         return button;
     }
 
-    private static UiTextBlock Text(string value, float size, UiColor color)
+    private static TextBlock Text(string value, float size, UiColor color)
         => new() { Text = value, FontKey = "default", FontSize = size, Foreground = color };
 }
