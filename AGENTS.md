@@ -15,5 +15,5 @@ and engine scheduling outside this repository. Adapt them to
 - [TODO.md](TODO.md) contains selected shell work.
 - [WORKFLOW.md](WORKFLOW.md) contains bounded checks.
 - The shared editor milestone is [../EDITOR_UI_TODO.md](../EDITOR_UI_TODO.md).
-- The shell/UiHost/App ownership order is
-  [../HIGH_PRIORITY_TODO.md](../HIGH_PRIORITY_TODO.md).
+- Cross-project ownership is indexed in [../CONTRACTS.md](../CONTRACTS.md);
+  the shell/UiHost/App milestone is in [../EDITOR_UI_TODO.md](../EDITOR_UI_TODO.md).
